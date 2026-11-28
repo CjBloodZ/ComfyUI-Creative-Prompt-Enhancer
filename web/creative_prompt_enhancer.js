@@ -19,9 +19,9 @@ const ACCENT_THEMES = [
 
 const SVG_CHEVRON = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0;"><path d="M4 6L8 10L12 6" /></svg>`;
 
-// +12px compensates for the 3 hidden boolean widgets (3 × -4px in LiteGraph layout)
-const EXPANDED_DOM_H = 234;
-const COLLAPSED_DOM_H = 46;
+// +16px compensates for the 4 hidden boolean widgets (4 × -4px in LiteGraph layout)
+const EXPANDED_DOM_H = 276;
+const COLLAPSED_DOM_H = 50;
 const MIN_PANEL_W = 360;
 
 function ensureStylesheet() {
@@ -118,10 +118,12 @@ function attachCPEUI(node) {
     const cleanups = [];
     const getWidget = (name) => node.widgets?.find((w) => w.name === name);
 
-    // Hide the 3 raw boolean widgets so our signature Forge ON/OFF pill switches drive them cleanly
+    // Hide the 4 raw boolean widgets so our signature Forge ON/OFF pill switches drive them cleanly
+    const wEnableEnhancer = getWidget("enable_prompt_enhancer");
     const wUseEncoder = getWidget("use_model_encoder");
     const wGenEnhance = getWidget("enable_generation_enhancement");
     const wInstantGen = getWidget("instant_generation");
+    hideNativeToggleWidget(wEnableEnhancer);
     hideNativeToggleWidget(wUseEncoder);
     hideNativeToggleWidget(wGenEnhance);
     hideNativeToggleWidget(wInstantGen);
@@ -149,7 +151,10 @@ function attachCPEUI(node) {
     accTitle.className = "cpe-acc-title";
     accTitle.textContent = "Enhancer Controls";
 
-    accLeft.append(accChevron, accTitle);
+    const accBadge = document.createElement("span");
+    accBadge.className = "cpe-acc-badge";
+
+    accLeft.append(accChevron, accTitle, accBadge);
 
     const accRight = document.createElement("div");
     accRight.className = "cpe-acc-right";
@@ -254,7 +259,13 @@ function attachCPEUI(node) {
     const togglesList = document.createElement("div");
     togglesList.className = "cpe-toggles-list";
 
-    function createPillToggle(widget, title, subtitle) {
+    function updateHeaderBadge() {
+        const on = Boolean(wEnableEnhancer?.value);
+        accBadge.textContent = on ? "ON" : "OFF";
+        accBadge.classList.toggle("is-on", on);
+    }
+
+    function createPillToggle(widget, title, subtitle, onChangeExtra = null) {
         const row = document.createElement("label");
         row.className = "cpe-toggle-row";
         stopCanvasDrag(row);
@@ -284,6 +295,7 @@ function attachCPEUI(node) {
                 widget.value = cb.checked;
                 widget.callback?.(cb.checked, app.canvas, node, undefined, undefined);
             }
+            onChangeExtra?.();
             node.setDirtyCanvas(true, true);
         });
 
@@ -293,10 +305,17 @@ function attachCPEUI(node) {
             cb,
             sync: () => {
                 cb.checked = Boolean(widget?.value);
+                onChangeExtra?.();
             },
         };
     }
 
+    const tEnable = createPillToggle(
+        wEnableEnhancer,
+        "Enable Prompt Enhancer",
+        "OFF: Bypass (use raw prompt) • ON: Use enhanced prompt",
+        updateHeaderBadge
+    );
     const tEncoder = createPillToggle(
         wUseEncoder,
         "Use Model Text Encoder",
@@ -379,7 +398,10 @@ function attachCPEUI(node) {
         const w = getWidget(name);
         if (!w) return;
         w.value = val;
-        if (w.inputEl) w.inputEl.value = val;
+        if (w.inputEl) {
+            w.inputEl.value = val;
+            w.inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+        }
         w.callback?.(val, app.canvas, node, undefined, undefined);
     }
 
@@ -440,6 +462,11 @@ function attachCPEUI(node) {
 
             const enhanced = String(data.enhanced_prompt || "").trim();
             setWidgetText("enhanced_prompt", enhanced);
+            if (enhanced && wEnableEnhancer && !wEnableEnhancer.value) {
+                wEnableEnhancer.value = true;
+                tEnable.sync();
+                wEnableEnhancer.callback?.(true, app.canvas, node, undefined, undefined);
+            }
             node.setDirtyCanvas(true, true);
             setStatus(`Done (${data.backend || "Phi-4"})`, "ok", 100);
 
@@ -565,6 +592,7 @@ function attachCPEUI(node) {
     const origConfigure = node.onConfigure;
     node.onConfigure = function (...args) {
         const ret = origConfigure?.apply(this, args);
+        tEnable.sync();
         tEncoder.sync();
         tDit.sync();
         tInstant.sync();
@@ -580,6 +608,7 @@ function attachCPEUI(node) {
     };
 
     applyAccent(loadAccentHex());
+    updateHeaderBadge();
     applyAccordionState(isExpanded, false);
 
     // Initial crisp sizing
