@@ -943,8 +943,8 @@ class CreativePromptEnhancer:
                     {
                         "multiline": True,
                         "default": "",
-                        "placeholder": "Enhanced prompt appears here (or leave empty to auto-enhance on Run)...",
-                        "tooltip": "Expanded cinematic prompt. Click ✨ Enhance in the node or leave empty to auto-enhance during Run.",
+                        "placeholder": "Click ✨ Enhance to generate an enhanced prompt here...",
+                        "tooltip": "Expanded cinematic prompt. Click ✨ Enhance to generate a new one; pressing Run will use this text when Enable Prompt Enhancer is ON without regenerating.",
                     },
                 ),
                 "enhancer_model": (
@@ -958,7 +958,7 @@ class CreativePromptEnhancer:
                     "BOOLEAN",
                     {
                         "default": False,
-                        "tooltip": "OFF (Bypass): Pass your prompt straight through without LLM enhancement. ON: Use/generate the enhanced prompt.",
+                        "tooltip": "OFF (Bypass): Pass raw prompt straight through. ON: Use Enhanced Prompt (generate new ones via ✨ Enhance button only).",
                     },
                 ),
                 "use_model_encoder": (
@@ -1077,41 +1077,12 @@ class CreativePromptEnhancer:
         source_prompt = str(prompt_in).strip() if has_external else (input_prompt or "").strip()
         existing_enhanced = (enhanced_prompt or "").strip()
 
-        did_enhance = False
-        if not enable_prompt_enhancer:
-            # Pure bypass: pass raw prompt straight through without touching any LLM
-            final_prompt = source_prompt
-        elif has_external:
-            # External prompt_in connected + Enhancer ON: always enhance the incoming external prompt
-            final_prompt, _ = enhance_prompt(
-                source_prompt,
-                use_model_encoder=use_model_encoder,
-                enhancer_model=enhancer_model,
-                clip=clip,
-                max_new_tokens=max_new_tokens,
-                temperature=temperature,
-                top_p=top_p,
-                node_id=unique_id,
-            )
-            did_enhance = True
-        elif existing_enhanced:
-            # Enhancer ON and user already generated/edited enhanced_prompt via ✨ Enhance
+        # Pressing Run NEVER launches LLM prompt generation.
+        # Generating a new enhanced prompt happens ONLY via the in-node ✨ Enhance button.
+        if enable_prompt_enhancer and existing_enhanced:
             final_prompt = existing_enhanced
-        elif source_prompt:
-            # Enhancer ON and enhanced_prompt is empty: auto-enhance input_prompt on Run
-            final_prompt, _ = enhance_prompt(
-                source_prompt,
-                use_model_encoder=use_model_encoder,
-                enhancer_model=enhancer_model,
-                clip=clip,
-                max_new_tokens=max_new_tokens,
-                temperature=temperature,
-                top_p=top_p,
-                node_id=unique_id,
-            )
-            did_enhance = True
         else:
-            final_prompt = ""
+            final_prompt = source_prompt
 
         out_model = model
         if model is not None and enable_generation_enhancement:
@@ -1128,8 +1099,7 @@ class CreativePromptEnhancer:
             tokens = clip.tokenize(final_prompt)
             out_cond = clip.encode_from_tokens_scheduled(tokens)
 
-        ui_payload = {"enhanced_prompt": [final_prompt]} if did_enhance else {}
         return {
-            "ui": ui_payload,
+            "ui": {},
             "result": (final_prompt, out_model, out_cond),
         }

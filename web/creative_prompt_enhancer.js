@@ -3,6 +3,26 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
+const ACCENT_STORAGE_KEY = "cpe_comfy_accent";
+const THEME_EVENT = "cpe-comfy-theme-updated";
+
+const ACCENT_THEMES = [
+    { name: "Amber (Default)", hex: "#ff9900" },
+    { name: "Neon Cyan", hex: "#38bdf8" },
+    { name: "Emerald", hex: "#10b981" },
+    { name: "Violet", hex: "#a855f7" },
+    { name: "Rose", hex: "#f43f5e" },
+    { name: "Gold", hex: "#eab308" },
+    { name: "Cobalt", hex: "#3b82f6" },
+    { name: "Silver", hex: "#e2e8f0" },
+];
+
+const SVG_CHEVRON = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0;"><path d="M4 6L8 10L12 6" /></svg>`;
+
+const EXPANDED_DOM_H = 250;
+const COLLAPSED_DOM_H = 34;
+const MIN_PANEL_W = 360;
+
 function ensureStylesheet() {
     if (document.getElementById("cpe-comfy-style-link")) return;
     const link = document.createElement("link");
@@ -10,6 +30,37 @@ function ensureStylesheet() {
     link.rel = "stylesheet";
     link.href = new URL("./creative_prompt_enhancer.css", import.meta.url).href;
     document.head.appendChild(link);
+}
+
+function normalizeHex(hex) {
+    if (typeof hex !== "string") return "#ff9900";
+    const m = hex.trim().match(/^#?([0-9a-f]{6})$/i);
+    return m ? `#${m[1].toLowerCase()}` : "#ff9900";
+}
+
+function hexToRgbTriplet(hex) {
+    const clean = normalizeHex(hex).slice(1);
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `${r}, ${g}, ${b}`;
+}
+
+function loadAccentHex() {
+    try {
+        return normalizeHex(localStorage.getItem(ACCENT_STORAGE_KEY) || "#ff9900");
+    } catch (_) {
+        return "#ff9900";
+    }
+}
+
+function saveAccentHex(hex) {
+    const norm = normalizeHex(hex);
+    try {
+        localStorage.setItem(ACCENT_STORAGE_KEY, norm);
+    } catch (_) {}
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: norm }));
+    return norm;
 }
 
 function stopCanvasDrag(el) {
@@ -36,6 +87,27 @@ function isCPENode(node) {
     );
 }
 
+function readLinkedPromptIn(node) {
+    try {
+        const inp = node.inputs?.find((i) => i.name === "prompt_in");
+        if (!inp || inp.link == null) return "";
+        const graph = node.graph || app.graph;
+        const link = graph?.links?.[inp.link];
+        if (!link) return "";
+        const origin = graph?.getNodeById?.(link.origin_id);
+        if (!origin?.widgets?.length) return "";
+        const preferred = ["text", "value", "string", "prompt", "input_prompt"];
+        for (const name of preferred) {
+            const w = origin.widgets.find((x) => x.name === name && typeof x.value === "string");
+            if (w && w.value.trim()) return w.value.trim();
+        }
+        const firstStr = origin.widgets.find((x) => typeof x.value === "string" && x.value.trim());
+        return firstStr ? firstStr.value.trim() : "";
+    } catch (_) {
+        return "";
+    }
+}
+
 function attachCPEUI(node) {
     if (node._cpeAttached) return;
     node._cpeAttached = true;
@@ -55,14 +127,141 @@ function attachCPEUI(node) {
     hideNativeToggleWidget(wGenEnhance);
     hideNativeToggleWidget(wInstantGen);
 
+    let isExpanded = node.properties?.cpeExpanded !== false;
+    let isBusy = false;
+
     const root = document.createElement("div");
     root.className = "cpe-comfy-root";
+
+    // ---- Collapsible Accordion Header Bar ----
+    const accBar = document.createElement("div");
+    accBar.className = "cpe-acc-bar";
+    accBar.title = "Click to collapse / expand Enhancer controls";
+    stopCanvasDrag(accBar);
+
+    const accLeft = document.createElement("div");
+    accLeft.className = "cpe-acc-left";
+
+    const accChevron = document.createElement("span");
+    accChevron.className = "cpe-acc-chevron";
+    accChevron.innerHTML = SVG_CHEVRON;
+
+    const accTitle = document.createElement("span");
+    accTitle.className = "cpe-acc-title";
+    accTitle.textContent = "Enhancer Controls";
+
+    const accBadge = document.createElement("span");
+    accBadge.className = "cpe-acc-badge";
+
+    accLeft.append(accChevron, accTitle, accBadge);
+
+    const accRight = document.createElement("div");
+    accRight.className = "cpe-acc-right";
+
+    const miniEnhanceBtn = document.createElement("button");
+    miniEnhanceBtn.type = "button";
+    miniEnhanceBtn.className = "cpe-mini-enhance";
+    miniEnhanceBtn.textContent = "✨ Enhance";
+    miniEnhanceBtn.title = "Quick Enhance prompt";
+    stopCanvasDrag(miniEnhanceBtn);
+
+    const themeBtn = document.createElement("button");
+    themeBtn.type = "button";
+    themeBtn.className = "cpe-theme-btn";
+    themeBtn.title = "Change accent color theme";
+    stopCanvasDrag(themeBtn);
+
+    accRight.append(miniEnhanceBtn, themeBtn);
+    accBar.append(accLeft, accRight);
+    root.appendChild(accBar);
+
+    // ---- Accent Color Palette Popover ----
+    const palettePop = document.createElement("div");
+    palettePop.className = "cpe-palette-pop";
+    stopCanvasDrag(palettePop);
+
+    const swatchMap = new Map();
+    for (const t of ACCENT_THEMES) {
+        const sw = document.createElement("button");
+        sw.type = "button";
+        sw.className = "cpe-swatch";
+        sw.style.background = t.hex;
+        sw.title = t.name;
+        stopCanvasDrag(sw);
+        sw.addEventListener("click", (e) => {
+            e.stopPropagation();
+            applyAccent(saveAccentHex(t.hex));
+            palettePop.classList.remove("open");
+        });
+        swatchMap.set(t.hex, sw);
+        palettePop.appendChild(sw);
+    }
+
+    const customWrap = document.createElement("label");
+    customWrap.className = "cpe-swatch cpe-swatch-custom";
+    customWrap.title = "Pick any custom color";
+    stopCanvasDrag(customWrap);
+    const customInput = document.createElement("input");
+    customInput.type = "color";
+    customInput.value = loadAccentHex();
+    customInput.addEventListener("input", () => {
+        applyAccent(saveAccentHex(customInput.value));
+    });
+    customWrap.appendChild(customInput);
+    palettePop.appendChild(customWrap);
+    root.appendChild(palettePop);
+
+    function applyAccent(hex) {
+        const norm = normalizeHex(hex);
+        root.style.setProperty("--cpe-accent", norm);
+        root.style.setProperty("--cpe-accent-rgb", hexToRgbTriplet(norm));
+        themeBtn.style.background = norm;
+        customInput.value = norm;
+        for (const [k, btn] of swatchMap.entries()) {
+            btn.classList.toggle("active", k === norm);
+        }
+    }
+
+    themeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        palettePop.classList.toggle("open");
+    });
+
+    const onOutsideClick = (e) => {
+        if (!palettePop.contains(e.target) && e.target !== themeBtn) {
+            palettePop.classList.remove("open");
+        }
+    };
+    document.addEventListener("pointerdown", onOutsideClick);
+    cleanups.push(() => document.removeEventListener("pointerdown", onOutsideClick));
+
+    const onSyncTheme = (e) => applyAccent(e.detail || loadAccentHex());
+    const onStorage = (e) => {
+        if (e.key === ACCENT_STORAGE_KEY && e.newValue) applyAccent(e.newValue);
+    };
+    window.addEventListener(THEME_EVENT, onSyncTheme);
+    window.addEventListener("storage", onStorage);
+    cleanups.push(() => {
+        window.removeEventListener(THEME_EVENT, onSyncTheme);
+        window.removeEventListener("storage", onStorage);
+    });
+
+    // ---- Collapsible Body ----
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "cpe-body";
+    root.appendChild(bodyEl);
 
     // ---- 1. Signature Forge Red/Green ON/OFF Pill Toggles ----
     const togglesList = document.createElement("div");
     togglesList.className = "cpe-toggles-list";
 
-    function createPillToggle(widget, title, subtitle) {
+    function updateHeaderBadge() {
+        const on = Boolean(wEnableEnhancer?.value);
+        accBadge.textContent = on ? "ON" : "OFF";
+        accBadge.classList.toggle("is-on", on);
+    }
+
+    function createPillToggle(widget, title, subtitle, onChangeExtra = null) {
         const row = document.createElement("label");
         row.className = "cpe-toggle-row";
         stopCanvasDrag(row);
@@ -92,36 +291,44 @@ function attachCPEUI(node) {
                 widget.value = cb.checked;
                 widget.callback?.(cb.checked, app.canvas, node, undefined, undefined);
             }
+            onChangeExtra?.();
             node.setDirtyCanvas(true, true);
         });
 
         row.append(cb, meta);
         togglesList.appendChild(row);
-        return { cb, sync: () => { cb.checked = Boolean(widget?.value); } };
+        return {
+            cb,
+            sync: () => {
+                cb.checked = Boolean(widget?.value);
+                onChangeExtra?.();
+            },
+        };
     }
 
     const tEnable = createPillToggle(
         wEnableEnhancer,
         "Enable Prompt Enhancer",
-        "OFF: Bypass (pass raw prompt as-is) • ON: Use/generate enhanced prompt"
+        "OFF: Bypass (use raw prompt) • ON: Use enhanced prompt",
+        updateHeaderBadge
     );
     const tEncoder = createPillToggle(
         wUseEncoder,
         "Use Model Text Encoder",
-        "OFF: Phi-4 (14B, 4-bit) • ON: Connected CLIP (auto-fallback to Phi-4)"
+        "OFF: Phi-4 (14B, 4-bit) • ON: Connected CLIP (auto-fallback)"
     );
     const tDit = createPillToggle(
         wGenEnhance,
         "Enable Generation Enhancement",
-        "* Experimental DiT latent boost (Krea 2, Qwen 2.1, MOSS Image)"
+        "* Experimental DiT latent boost (Krea 2, Qwen 2.1, MOSS)"
     );
     const tInstant = createPillToggle(
         wInstantGen,
         "Instant Generation",
-        "* Auto-queue ComfyUI generation right after Enhance finishes"
+        "* Auto-queue ComfyUI generation right after Enhance"
     );
 
-    root.appendChild(togglesList);
+    bodyEl.appendChild(togglesList);
 
     // ---- 2. Action Buttons (Enhance / Copy / Clear) ----
     const actionsRow = document.createElement("div");
@@ -131,7 +338,7 @@ function attachCPEUI(node) {
     enhanceBtn.type = "button";
     enhanceBtn.className = "cpe-btn cpe-btn-primary";
     enhanceBtn.textContent = "✨ Enhance";
-    enhanceBtn.title = "Expand Input Prompt into Enhanced Prompt right now";
+    enhanceBtn.title = "Generate a new enhanced prompt now";
     stopCanvasDrag(enhanceBtn);
 
     const copyBtn = document.createElement("button");
@@ -149,7 +356,7 @@ function attachCPEUI(node) {
     stopCanvasDrag(clearBtn);
 
     actionsRow.append(enhanceBtn, copyBtn, clearBtn);
-    root.appendChild(actionsRow);
+    bodyEl.appendChild(actionsRow);
 
     // ---- 3. Live Status & Token Progress Bar ----
     const statusWrap = document.createElement("div");
@@ -159,7 +366,7 @@ function attachCPEUI(node) {
     statusLine.className = "cpe-status-line";
     const statusTxt = document.createElement("span");
     statusTxt.className = "cpe-status-text";
-    statusTxt.textContent = "Ready • Phi-4 / Model Encoder";
+    statusTxt.textContent = "Ready • Click ✨ Enhance to expand";
     const pctTxt = document.createElement("span");
     pctTxt.textContent = "";
     statusLine.append(statusTxt, pctTxt);
@@ -171,7 +378,7 @@ function attachCPEUI(node) {
     progTrack.appendChild(progFill);
 
     statusWrap.append(statusLine, progTrack);
-    root.appendChild(statusWrap);
+    bodyEl.appendChild(statusWrap);
 
     function setStatus(text, cls = "", pct = null) {
         statusTxt.textContent = text;
@@ -207,19 +414,23 @@ function attachCPEUI(node) {
     api.addEventListener("cpe_progress", onProgress);
     cleanups.push(() => api.removeEventListener("cpe_progress", onProgress));
 
-    let isBusy = false;
-
-    enhanceBtn.addEventListener("click", async () => {
+    async function triggerEnhance() {
         if (isBusy) return;
-        const prompt = String(getWidget("input_prompt")?.value || "").trim();
+        let prompt = String(getWidget("input_prompt")?.value || "").trim();
         if (!prompt) {
-            setStatus("Enter an Input Prompt first", "err", 0);
+            prompt = readLinkedPromptIn(node);
+        }
+        if (!prompt) {
+            setStatus("Enter an Input Prompt (or connect prompt_in) first", "err", 0);
+            if (!isExpanded) applyAccordionState(true, true);
             return;
         }
 
         isBusy = true;
         enhanceBtn.disabled = true;
+        miniEnhanceBtn.disabled = true;
         enhanceBtn.textContent = "⏳ Enhancing...";
+        miniEnhanceBtn.textContent = "⏳...";
         setStatus("Starting enhancement...", "busy", 5);
 
         try {
@@ -265,8 +476,16 @@ function attachCPEUI(node) {
         } finally {
             isBusy = false;
             enhanceBtn.disabled = false;
+            miniEnhanceBtn.disabled = false;
             enhanceBtn.textContent = "✨ Enhance";
+            miniEnhanceBtn.textContent = "✨ Enhance";
         }
+    }
+
+    enhanceBtn.addEventListener("click", triggerEnhance);
+    miniEnhanceBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        triggerEnhance();
     });
 
     copyBtn.addEventListener("click", async () => {
@@ -292,16 +511,58 @@ function attachCPEUI(node) {
         node.setDirtyCanvas(true, true);
     });
 
-    // Attach DOM widget
+    // ---- Attach DOM Widget with Accordion Sizing ----
     const domWidget = node.addDOMWidget("cpe_panel", "cpe_panel", root, {
         serialize: false,
         hideOnZoom: false,
-        getMinHeight: () => 258,
-        getHeight: () => 258,
+        getMinHeight: () => (isExpanded ? EXPANDED_DOM_H : COLLAPSED_DOM_H),
+        getHeight: () => (isExpanded ? EXPANDED_DOM_H : COLLAPSED_DOM_H),
     });
     domWidget.serialize = false;
-    domWidget.computeSize = (width) => [Math.max(width || 0, 380), 258];
-    domWidget.computeLayoutSize = () => ({ minWidth: 380, minHeight: 258 });
+    domWidget.computeSize = (width) => [
+        Math.max(width || 0, MIN_PANEL_W),
+        isExpanded ? EXPANDED_DOM_H : COLLAPSED_DOM_H,
+    ];
+    domWidget.computeLayoutSize = () => ({
+        minWidth: MIN_PANEL_W,
+        minHeight: isExpanded ? EXPANDED_DOM_H : COLLAPSED_DOM_H,
+    });
+
+    function applyAccordionState(expanded, resizeNode = true) {
+        const wasExpanded = isExpanded;
+        isExpanded = !!expanded;
+        if (!node.properties) node.properties = {};
+        node.properties.cpeExpanded = isExpanded;
+
+        if (!isExpanded) {
+            palettePop.classList.remove("open");
+        }
+
+        const domH = isExpanded ? EXPANDED_DOM_H : COLLAPSED_DOM_H;
+        root.style.setProperty("--comfy-widget-min-height", `${domH}px`);
+        root.classList.toggle("cpe-collapsed", !isExpanded);
+
+        if (resizeNode && node.size) {
+            const delta = EXPANDED_DOM_H - COLLAPSED_DOM_H;
+            let targetH = node.size[1];
+            if (isExpanded && !wasExpanded) {
+                targetH = node.size[1] + delta;
+            } else if (!isExpanded && wasExpanded) {
+                targetH = Math.max(260, node.size[1] - delta);
+            } else if (node.computeSize) {
+                targetH = Math.max(node.computeSize()[1], targetH);
+            }
+            const computed = node.computeSize ? node.computeSize() : [410, targetH];
+            const finalW = Math.max(node.size[0] || 410, MIN_PANEL_W + 24);
+            const finalH = isExpanded ? Math.max(computed[1], targetH) : Math.max(computed[1], targetH);
+            node.setSize([finalW, finalH]);
+        }
+        node.setDirtyCanvas(true, true);
+    }
+
+    accBar.addEventListener("click", () => {
+        applyAccordionState(!isExpanded, true);
+    });
 
     const runCleanups = () => {
         while (cleanups.length > 0) {
@@ -328,23 +589,21 @@ function attachCPEUI(node) {
         tEncoder.sync();
         tDit.sync();
         tInstant.sync();
+        const saved = node.properties?.cpeExpanded;
+        applyAccordionState(saved !== false, false);
         return ret;
     };
 
-    const origExecuted = node.onExecuted;
-    node.onExecuted = function (output, ...rest) {
-        const ret = origExecuted?.apply(this, [output, ...rest]);
-        const text = output?.enhanced_prompt?.[0];
-        if (typeof text === "string" && text.trim()) {
-            setWidgetText("enhanced_prompt", text);
-        }
-        return ret;
-    };
+    applyAccent(loadAccentHex());
+    updateHeaderBadge();
+    applyAccordionState(isExpanded, false);
 
-    const minW = 410;
-    const minH = 610;
-    if (!node.size || node.size[0] < minW || node.size[1] < minH) {
-        node.setSize([Math.max(node.size?.[0] || 0, minW), Math.max(node.size?.[1] || 0, minH)]);
+    // Initial crisp sizing
+    if (node.computeSize) {
+        const c = node.computeSize();
+        const w = Math.max(node.size?.[0] || 0, 410);
+        const h = Math.max(node.size?.[1] || 0, c[1]);
+        node.setSize([w, h]);
     }
 }
 
