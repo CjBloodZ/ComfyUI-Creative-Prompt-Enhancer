@@ -1,7 +1,7 @@
 /* Creative Prompt Enhancer Interactive Node Styles for ComfyUI */
 
 .cpe-comfy-root {
-    --comfy-widget-min-height: 260px;
+    --comfy-widget-min-height: 222px;
     --cpe-accent: #ff9900;
     --cpe-accent-rgb: 255, 153, 0;
     position: relative;

@@ -14,8 +14,8 @@ A custom node for **ComfyUI** that transforms simple short prompts (in Russian o
 
 ### ✨ Key Features
 
-1. **One-Click Bypass (`Enable Prompt Enhancer`) + External `prompt_in` Socket** — Wire any prompt node into `prompt_in` (or type directly into `input_prompt`). When **OFF** (red), your raw prompt passes straight through with zero LLM overhead; when **ON** (green), it enhances your prompt automatically or uses the result from **✨ Enhance**.
-2. **In-Node `✨ Enhance` Button & Live Progress** — Creatively expands your idea right inside the node before or during generation, describing hero subjects, framing/angles, micro-details, cinematic lighting, color palette, and composition with a real-time token progress bar.
+1. **Manual `✨ Enhance` Only + Zero Overhead on Run** — Pressing **Run** never triggers LLM prompt generation. If `enhanced_prompt` contains text, generation uses it directly; if `enhanced_prompt` is empty, your raw prompt (`prompt_in` or `input_prompt`) passes straight through untouched. Click **✨ Enhance** inside the node whenever you want to expand a new prompt.
+2. **Collapsible Drawer & Custom Accent Colors** — All controls (3 Forge-style Red/Green ON/OFF pill switches, `✨ Enhance` / `📋 Copy` / `🧹 Clear`, and live token progress bar) tuck cleanly behind a collapsible **Enhancer Controls** accordion bar with 8 built-in accent themes + custom color picker.
 3. **Dual Text Enhancement Modes + Model Selector**:
    - **Phi-4 (14B, 4-bit) (Default)** — Compact 14B reasoning model with smart ComfyUI VRAM swap: temporarily offloads loaded ComfyUI text encoders from VRAM during text generation, unloads Phi-4 completely when done, and restores your encoders. You can also place any other local HuggingFace causal LM folder in `ComfyUI/models/text_encoders/` or `ComfyUI/models/LLM/` and select it via `enhancer_model`.
      > 💡 **On-Demand Auto-Download**:
@@ -56,8 +56,8 @@ Restart ComfyUI and add the **✨ Creative Prompt Enhancer** node (category: `te
 
 ### ✨ Основные функции
 
-1. **Тумблер обхода (`Enable Prompt Enhancer`) + вход `prompt_in`** — подключите любую текстовую ноду промпта во вход `prompt_in` (или пишите прямо в `input_prompt`). Когда **OFF** (красный) — промпт проходит напрямую мимо LLM без изменений; когда **ON** (зелёный) — промпт улучшается автоматически или берётся результат из **✨ Enhance**.
-2. **Кнопка `✨ Enhance` прямо в ноде и живой прогресс** — креативно раскрывает вашу идею прямо внутри ноды (главный объект, ракурс, микродетали, кинематографичный свет, цвет и композиция) с отображением прогресса генерации токенов в реальном времени.
+1. **Улучшение только по кнопке `✨ Enhance` (без запуска LLM на `Run`)** — нажатие **Run** никогда не запускает LLM. Если в поле `enhanced_prompt` уже есть текст — генерация идёт по нему; если поле пустое — ваш исходный промпт (`prompt_in` или `input_prompt`) проходит напрямую мимо LLM. Новое улучшение запускается только по кнопке **✨ Enhance** в ноде.
+2. **Сворачиваемая шторка и палитра подсветки** — все элементы управления (3 фирменных красно-зелёных тумблера ON/OFF, кнопки `✨ Enhance` / `📋 Copy` / `🧹 Clear` и полоса прогресса токенов) спрятаны за компактной шторкой **Enhancer Controls** с 8 цветовыми темами и произвольной палитрой.
 3. **Два режима улучшения текста + выбор модели**:
    - **Phi-4 (14B, 4-bit) (по умолчанию)** — мощная компактная модель на 14B параметров с умным VRAM-свопом: на время генерации текста активные текстовые энкодеры ComfyUI временно выгружаются из видеопамяти, а после завершения возвращаются обратно. Также можно положить любую другую локальную HuggingFace LLM-модель в `ComfyUI/models/text_encoders/` или `ComfyUI/models/LLM/` и выбрать её в поле `enhancer_model`.
      > 💡 **Загрузка по требованию (On-Demand)**:

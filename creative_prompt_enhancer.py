@@ -943,8 +943,8 @@ class CreativePromptEnhancer:
                     {
                         "multiline": True,
                         "default": "",
-                        "placeholder": "Click ✨ Enhance to generate an enhanced prompt here...",
-                        "tooltip": "Expanded cinematic prompt. Click ✨ Enhance to generate a new one; pressing Run will use this text when Enable Prompt Enhancer is ON without regenerating.",
+                        "placeholder": "Click ✨ Enhance to generate an enhanced prompt here (empty = use raw prompt)...",
+                        "tooltip": "Expanded cinematic prompt. Pressing Run uses this text if non-empty (without running LLM); if empty, passes your raw prompt through. Generate a new one ONLY via the ✨ Enhance button.",
                     },
                 ),
                 "enhancer_model": (
@@ -952,13 +952,6 @@ class CreativePromptEnhancer:
                     {
                         "default": DEFAULT_PHI4_OPTION,
                         "tooltip": "Standalone LLM used when 'Use Model Text Encoder' is OFF (or as automatic fallback). Phi-4 downloads on-demand on first use.",
-                    },
-                ),
-                "enable_prompt_enhancer": (
-                    "BOOLEAN",
-                    {
-                        "default": False,
-                        "tooltip": "OFF (Bypass): Pass raw prompt straight through. ON: Use Enhanced Prompt (generate new ones via ✨ Enhance button only).",
                     },
                 ),
                 "use_model_encoder": (
@@ -1055,7 +1048,6 @@ class CreativePromptEnhancer:
         input_prompt: str,
         enhanced_prompt: str,
         enhancer_model: str,
-        enable_prompt_enhancer: bool,
         use_model_encoder: bool,
         enable_generation_enhancement: bool,
         instant_generation: bool,
@@ -1078,11 +1070,8 @@ class CreativePromptEnhancer:
         existing_enhanced = (enhanced_prompt or "").strip()
 
         # Pressing Run NEVER launches LLM prompt generation.
-        # Generating a new enhanced prompt happens ONLY via the in-node ✨ Enhance button.
-        if enable_prompt_enhancer and existing_enhanced:
-            final_prompt = existing_enhanced
-        else:
-            final_prompt = source_prompt
+        # If enhanced_prompt has text, use it; otherwise pass the raw prompt through.
+        final_prompt = existing_enhanced if existing_enhanced else source_prompt
 
         out_model = model
         if model is not None and enable_generation_enhancement:
