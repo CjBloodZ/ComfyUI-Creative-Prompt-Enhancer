@@ -1,0 +1,16 @@
+[project]
+name = "comfyui-creative-prompt-enhancer"
+description = "Creative Prompt Enhancer & DiT Generation Enhancer for ComfyUI: expand short RU/EN prompts via Phi-4 (14B, 4-bit) with smart VRAM swap or connected Model Text Encoder, plus Krea 2 / Qwen 2.1 / MOSS-Image DiT latent enhancement."
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = ["bitsandbytes", "accelerate", "transformers>=4.40.0", "huggingface_hub"]
+
+[project.urls]
+Repository = "https://github.com/CjBloodZ/ComfyUI-Creative-Prompt-Enhancer"
+Documentation = "https://github.com/CjBloodZ/ComfyUI-Creative-Prompt-Enhancer/blob/main/README.md"
+"Bug Tracker" = "https://github.com/CjBloodZ/ComfyUI-Creative-Prompt-Enhancer/issues"
+
+[tool.comfy]
+PublisherId = "cjbloodz"
+DisplayName = "ComfyUI Creative Prompt Enhancer"
+Icon = ""

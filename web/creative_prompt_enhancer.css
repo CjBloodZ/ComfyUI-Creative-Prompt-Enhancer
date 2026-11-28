@@ -1,0 +1,237 @@
+/* Creative Prompt Enhancer Interactive Node Styles for ComfyUI */
+
+.cpe-comfy-root {
+    --comfy-widget-min-height: 214px;
+    width: 100%;
+    height: 100%;
+    min-height: var(--comfy-widget-min-height);
+    box-sizing: border-box;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+    color: var(--fg-color, #e2e8f0);
+    background: linear-gradient(180deg, rgba(20, 25, 36, 0.92), rgba(13, 17, 25, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    user-select: none;
+    overflow: hidden;
+}
+
+.cpe-comfy-root * {
+    box-sizing: border-box;
+}
+
+/* Signature Forge Precision Pill Toggle Switches (Red OFF / Green ON) */
+.cpe-toggles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cpe-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 5px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cpe-toggle-row:hover {
+    border-color: rgba(255, 153, 0, 0.45);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.cpe-pill-checkbox {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 54px;
+    min-width: 54px;
+    height: 24px;
+    min-height: 24px;
+    border-radius: 16px;
+    border: 1.5px solid #282c34;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    margin: 0;
+    flex-shrink: 0;
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    background: linear-gradient(180deg, #d32f2f 0%, #b71c1c 100%);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.cpe-pill-checkbox::before {
+    content: "OFF";
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.4px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    line-height: 1;
+}
+
+.cpe-pill-checkbox::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #eceff1 60%, #b0bec5 100%);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), inset 0 1px 1px #ffffff;
+    transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translateX(0);
+    pointer-events: none;
+}
+
+.cpe-pill-checkbox:checked {
+    background: linear-gradient(180deg, #43a047 0%, #2e7d32 100%);
+    border-color: #1b5e20;
+}
+
+.cpe-pill-checkbox:checked::before {
+    content: "ON";
+    left: 9px;
+    right: auto;
+}
+
+.cpe-pill-checkbox:checked::after {
+    transform: translateX(30px);
+}
+
+.cpe-pill-checkbox:hover {
+    filter: brightness(1.08);
+}
+
+.cpe-toggle-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.cpe-toggle-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cpe-toggle-sub {
+    font-size: 9.5px;
+    color: #94a3b8;
+    font-style: italic;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Action Buttons Row */
+.cpe-actions-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 0.85fr;
+    gap: 5px;
+}
+
+.cpe-btn {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.07);
+    color: #f1f5f9;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.cpe-btn:hover:not(:disabled) {
+    border-color: rgba(255, 153, 0, 0.75);
+    color: #ff9900;
+    background: rgba(255, 153, 0, 0.12);
+}
+
+.cpe-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.cpe-btn-primary {
+    border-color: #ff9900;
+    color: #ff9900;
+    background: linear-gradient(180deg, rgba(255, 153, 0, 0.22), rgba(255, 153, 0, 0.12));
+    box-shadow: 0 0 8px rgba(255, 153, 0, 0.25);
+}
+
+.cpe-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(255, 153, 0, 0.34), rgba(255, 153, 0, 0.2));
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 153, 0, 0.5);
+}
+
+/* Progress & Status Bar */
+.cpe-status-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.cpe-status-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 600;
+    color: #94a3b8;
+    min-height: 14px;
+}
+
+.cpe-status-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cpe-status-text.ok { color: #4ade80; }
+.cpe-status-text.err { color: #f87171; }
+.cpe-status-text.busy { color: #ff9900; }
+
+.cpe-progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.cpe-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #ff9900, #38bdf8);
+    transition: width 0.18s ease;
+}
