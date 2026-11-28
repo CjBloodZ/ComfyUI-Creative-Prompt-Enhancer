@@ -19,8 +19,9 @@ const ACCENT_THEMES = [
 
 const SVG_CHEVRON = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0;"><path d="M4 6L8 10L12 6" /></svg>`;
 
-const EXPANDED_DOM_H = 250;
-const COLLAPSED_DOM_H = 34;
+// +16px compensates for the 4 hidden boolean widgets (4 × -4px in LiteGraph layout)
+const EXPANDED_DOM_H = 276;
+const COLLAPSED_DOM_H = 50;
 const MIN_PANEL_W = 360;
 
 function ensureStylesheet() {
@@ -224,6 +225,9 @@ function attachCPEUI(node) {
 
     themeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (!isExpanded) {
+            applyAccordionState(true, true);
+        }
         palettePop.classList.toggle("open");
     });
 
@@ -591,6 +595,12 @@ function attachCPEUI(node) {
         tInstant.sync();
         const saved = node.properties?.cpeExpanded;
         applyAccordionState(saved !== false, false);
+        if (node.computeSize && node.size) {
+            const c = node.computeSize();
+            if (node.size[1] < c[1]) {
+                node.setSize([Math.max(node.size[0], c[0]), c[1]]);
+            }
+        }
         return ret;
     };
 
