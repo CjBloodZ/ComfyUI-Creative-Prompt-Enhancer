@@ -954,6 +954,13 @@ class CreativePromptEnhancer:
                         "tooltip": "Standalone LLM used when 'Use Model Text Encoder' is OFF (or as automatic fallback). Phi-4 downloads on-demand on first use.",
                     },
                 ),
+                "enable_prompt_enhancer": (
+                    "BOOLEAN",
+                    {
+                        "default": False,
+                        "tooltip": "OFF (Bypass): Pass your prompt straight through without LLM enhancement. ON: Use/generate the enhanced prompt.",
+                    },
+                ),
                 "use_model_encoder": (
                     "BOOLEAN",
                     {
@@ -1007,6 +1014,13 @@ class CreativePromptEnhancer:
                 ),
             },
             "optional": {
+                "prompt_in": (
+                    "STRING",
+                    {
+                        "forceInput": True,
+                        "tooltip": "Optional external prompt input from another node. When connected, overrides the internal Input Prompt box (and passes through untouched when Enable Prompt Enhancer is OFF).",
+                    },
+                ),
                 "model": (
                     "MODEL",
                     {
@@ -1026,9 +1040,9 @@ class CreativePromptEnhancer:
         }
 
     RETURN_TYPES = ("STRING", "MODEL", "CONDITIONING")
-    RETURN_NAMES = ("enhanced_prompt", "model", "conditioning")
+    RETURN_NAMES = ("prompt", "model", "conditioning")
     OUTPUT_TOOLTIPS = (
-        "Final enhanced prompt string (connect to CLIP Text Encode or any text input).",
+        "Final prompt string (raw prompt when Enable Prompt Enhancer is OFF, or enhanced prompt when ON).",
         "Diffusion model passthrough (with DiT Generation Enhancement applied when enabled).",
         "Encoded positive conditioning (computed automatically when 'clip' is connected).",
     )
@@ -1041,12 +1055,14 @@ class CreativePromptEnhancer:
         input_prompt: str,
         enhanced_prompt: str,
         enhancer_model: str,
+        enable_prompt_enhancer: bool,
         use_model_encoder: bool,
         enable_generation_enhancement: bool,
         instant_generation: bool,
         max_new_tokens: int = MAX_NEW_TOKENS_DEFAULT,
         temperature: float = 0.7,
         top_p: float = 0.9,
+        prompt_in: str | None = None,
         model=None,
         clip=None,
         unique_id=None,
@@ -1057,10 +1073,18 @@ class CreativePromptEnhancer:
             except TypeError:
                 pass
 
-        final_prompt = (enhanced_prompt or "").strip()
-        if not final_prompt and (input_prompt or "").strip():
+        has_external = prompt_in is not None and bool(str(prompt_in).strip())
+        source_prompt = str(prompt_in).strip() if has_external else (input_prompt or "").strip()
+        existing_enhanced = (enhanced_prompt or "").strip()
+
+        did_enhance = False
+        if not enable_prompt_enhancer:
+            # Pure bypass: pass raw prompt straight through without touching any LLM
+            final_prompt = source_prompt
+        elif has_external:
+            # External prompt_in connected + Enhancer ON: always enhance the incoming external prompt
             final_prompt, _ = enhance_prompt(
-                input_prompt,
+                source_prompt,
                 use_model_encoder=use_model_encoder,
                 enhancer_model=enhancer_model,
                 clip=clip,
@@ -1069,6 +1093,25 @@ class CreativePromptEnhancer:
                 top_p=top_p,
                 node_id=unique_id,
             )
+            did_enhance = True
+        elif existing_enhanced:
+            # Enhancer ON and user already generated/edited enhanced_prompt via ✨ Enhance
+            final_prompt = existing_enhanced
+        elif source_prompt:
+            # Enhancer ON and enhanced_prompt is empty: auto-enhance input_prompt on Run
+            final_prompt, _ = enhance_prompt(
+                source_prompt,
+                use_model_encoder=use_model_encoder,
+                enhancer_model=enhancer_model,
+                clip=clip,
+                max_new_tokens=max_new_tokens,
+                temperature=temperature,
+                top_p=top_p,
+                node_id=unique_id,
+            )
+            did_enhance = True
+        else:
+            final_prompt = ""
 
         out_model = model
         if model is not None and enable_generation_enhancement:
@@ -1085,7 +1128,8 @@ class CreativePromptEnhancer:
             tokens = clip.tokenize(final_prompt)
             out_cond = clip.encode_from_tokens_scheduled(tokens)
 
+        ui_payload = {"enhanced_prompt": [final_prompt]} if did_enhance else {}
         return {
-            "ui": {"enhanced_prompt": [final_prompt]},
+            "ui": ui_payload,
             "result": (final_prompt, out_model, out_cond),
         }

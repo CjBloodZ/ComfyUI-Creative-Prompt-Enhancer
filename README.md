@@ -14,8 +14,9 @@ A custom node for **ComfyUI** that transforms simple short prompts (in Russian o
 
 ### ✨ Key Features
 
-1. **In-Node `✨ Enhance` Button & Live Progress** — Creatively expands your idea right inside the node before or during generation, describing hero subjects, framing/angles, micro-details, cinematic lighting, color palette, and composition with a real-time token progress bar.
-2. **Dual Text Enhancement Modes + Model Selector**:
+1. **One-Click Bypass (`Enable Prompt Enhancer`) + External `prompt_in` Socket** — Wire any prompt node into `prompt_in` (or type directly into `input_prompt`). When **OFF** (red), your raw prompt passes straight through with zero LLM overhead; when **ON** (green), it enhances your prompt automatically or uses the result from **✨ Enhance**.
+2. **In-Node `✨ Enhance` Button & Live Progress** — Creatively expands your idea right inside the node before or during generation, describing hero subjects, framing/angles, micro-details, cinematic lighting, color palette, and composition with a real-time token progress bar.
+3. **Dual Text Enhancement Modes + Model Selector**:
    - **Phi-4 (14B, 4-bit) (Default)** — Compact 14B reasoning model with smart ComfyUI VRAM swap: temporarily offloads loaded ComfyUI text encoders from VRAM during text generation, unloads Phi-4 completely when done, and restores your encoders. You can also place any other local HuggingFace causal LM folder in `ComfyUI/models/text_encoders/` or `ComfyUI/models/LLM/` and select it via `enhancer_model`.
      > 💡 **On-Demand Auto-Download**:
      > Nothing is downloaded when ComfyUI starts. Phi-4 downloads automatically only on the first **Enhance** click into `ComfyUI/models/text_encoders/Phi-4-bnb-4bit` (if you already have it in `text_encoders/text_encoder/Phi-4-bnb-4bit` or `models/LLM/Phi-4-bnb-4bit`, it is detected automatically with zero re-download).
@@ -27,7 +28,7 @@ A custom node for **ComfyUI** that transforms simple short prompts (in Russian o
 4. **Instant Generation** *(ON/OFF pill toggle)*:
    - Automatically triggers ComfyUI generation (`Queue Prompt`) immediately after **✨ Enhance** finishes populating `enhanced_prompt`.
 5. **Flexible Node Outputs**:
-   - `enhanced_prompt` (`STRING`) — wire into `CLIPTextEncode` or any text input.
+   - `prompt` (`STRING`) — final prompt string (raw when bypassed, enhanced when active); wire into `CLIPTextEncode` or any text input.
    - `model` (`MODEL`) — passthrough with DiT Generation Enhancement applied when enabled.
    - `conditioning` (`CONDITIONING`) — automatically encoded when `clip` is connected!
 
@@ -55,8 +56,9 @@ Restart ComfyUI and add the **✨ Creative Prompt Enhancer** node (category: `te
 
 ### ✨ Основные функции
 
-1. **Кнопка `✨ Enhance` прямо в ноде и живой прогресс** — креативно раскрывает вашу идею прямо внутри ноды (главный объект, ракурс, микродетали, кинематографичный свет, цвет и композиция) с отображением прогресса генерации токенов в реальном времени.
-2. **Два режима улучшения текста + выбор модели**:
+1. **Тумблер обхода (`Enable Prompt Enhancer`) + вход `prompt_in`** — подключите любую текстовую ноду промпта во вход `prompt_in` (или пишите прямо в `input_prompt`). Когда **OFF** (красный) — промпт проходит напрямую мимо LLM без изменений; когда **ON** (зелёный) — промпт улучшается автоматически или берётся результат из **✨ Enhance**.
+2. **Кнопка `✨ Enhance` прямо в ноде и живой прогресс** — креативно раскрывает вашу идею прямо внутри ноды (главный объект, ракурс, микродетали, кинематографичный свет, цвет и композиция) с отображением прогресса генерации токенов в реальном времени.
+3. **Два режима улучшения текста + выбор модели**:
    - **Phi-4 (14B, 4-bit) (по умолчанию)** — мощная компактная модель на 14B параметров с умным VRAM-свопом: на время генерации текста активные текстовые энкодеры ComfyUI временно выгружаются из видеопамяти, а после завершения возвращаются обратно. Также можно положить любую другую локальную HuggingFace LLM-модель в `ComfyUI/models/text_encoders/` или `ComfyUI/models/LLM/` и выбрать её в поле `enhancer_model`.
      > 💡 **Загрузка по требованию (On-Demand)**:
      > При запуске ComfyUI ничего заранее не скачивается. Phi-4 скачивается автоматически только при первом нажатии **✨ Enhance** в папку `ComfyUI/models/text_encoders/Phi-4-bnb-4bit` (если модель уже есть в `text_encoders/text_encoder/Phi-4-bnb-4bit` или `models/LLM/Phi-4-bnb-4bit`, она подхватится сразу без повторного скачивания).
@@ -68,7 +70,7 @@ Restart ComfyUI and add the **✨ Creative Prompt Enhancer** node (category: `te
 4. **Instant Generation** *(тумблер ON/OFF)*:
    - Автоматический запуск генерации (`Queue Prompt`) в ComfyUI сразу после того, как **✨ Enhance** закончит писать улучшенный промпт.
 5. **Удобные выходы ноды**:
-   - `enhanced_prompt` (`STRING`) — для подключения в `CLIPTextEncode` или любую текстовую ноду.
+   - `prompt` (`STRING`) — итоговый промпт (исходный при выключенном тумблере или улучшенный при включённом) для подключения в `CLIPTextEncode` или любую текстовую ноду.
    - `model` (`MODEL`) — проброс модели с применённым DiT Generation Enhancement (если тумблер включён).
    - `conditioning` (`CONDITIONING`) — автоматическое кодирование промпта, если подключён `clip`.
 

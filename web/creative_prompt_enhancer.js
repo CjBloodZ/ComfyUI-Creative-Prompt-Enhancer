@@ -45,10 +45,12 @@ function attachCPEUI(node) {
     const cleanups = [];
     const getWidget = (name) => node.widgets?.find((w) => w.name === name);
 
-    // Hide the 3 raw boolean widgets so our signature Forge ON/OFF pill switches drive them cleanly
+    // Hide the 4 raw boolean widgets so our signature Forge ON/OFF pill switches drive them cleanly
+    const wEnableEnhancer = getWidget("enable_prompt_enhancer");
     const wUseEncoder = getWidget("use_model_encoder");
     const wGenEnhance = getWidget("enable_generation_enhancement");
     const wInstantGen = getWidget("instant_generation");
+    hideNativeToggleWidget(wEnableEnhancer);
     hideNativeToggleWidget(wUseEncoder);
     hideNativeToggleWidget(wGenEnhance);
     hideNativeToggleWidget(wInstantGen);
@@ -98,6 +100,11 @@ function attachCPEUI(node) {
         return { cb, sync: () => { cb.checked = Boolean(widget?.value); } };
     }
 
+    const tEnable = createPillToggle(
+        wEnableEnhancer,
+        "Enable Prompt Enhancer",
+        "OFF: Bypass (pass raw prompt as-is) • ON: Use/generate enhanced prompt"
+    );
     const tEncoder = createPillToggle(
         wUseEncoder,
         "Use Model Text Encoder",
@@ -237,6 +244,11 @@ function attachCPEUI(node) {
 
             const enhanced = String(data.enhanced_prompt || "").trim();
             setWidgetText("enhanced_prompt", enhanced);
+            if (enhanced && wEnableEnhancer && !wEnableEnhancer.value) {
+                wEnableEnhancer.value = true;
+                tEnable.sync();
+                wEnableEnhancer.callback?.(true, app.canvas, node, undefined, undefined);
+            }
             node.setDirtyCanvas(true, true);
             setStatus(`Done (${data.backend || "Phi-4"})`, "ok", 100);
 
@@ -284,12 +296,12 @@ function attachCPEUI(node) {
     const domWidget = node.addDOMWidget("cpe_panel", "cpe_panel", root, {
         serialize: false,
         hideOnZoom: false,
-        getMinHeight: () => 214,
-        getHeight: () => 214,
+        getMinHeight: () => 258,
+        getHeight: () => 258,
     });
     domWidget.serialize = false;
-    domWidget.computeSize = (width) => [Math.max(width || 0, 380), 214];
-    domWidget.computeLayoutSize = () => ({ minWidth: 380, minHeight: 214 });
+    domWidget.computeSize = (width) => [Math.max(width || 0, 380), 258];
+    domWidget.computeLayoutSize = () => ({ minWidth: 380, minHeight: 258 });
 
     const runCleanups = () => {
         while (cleanups.length > 0) {
@@ -312,6 +324,7 @@ function attachCPEUI(node) {
     const origConfigure = node.onConfigure;
     node.onConfigure = function (...args) {
         const ret = origConfigure?.apply(this, args);
+        tEnable.sync();
         tEncoder.sync();
         tDit.sync();
         tInstant.sync();
@@ -329,7 +342,7 @@ function attachCPEUI(node) {
     };
 
     const minW = 410;
-    const minH = 560;
+    const minH = 610;
     if (!node.size || node.size[0] < minW || node.size[1] < minH) {
         node.setSize([Math.max(node.size?.[0] || 0, minW), Math.max(node.size?.[1] || 0, minH)]);
     }
