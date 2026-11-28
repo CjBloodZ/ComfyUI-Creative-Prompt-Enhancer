@@ -154,7 +154,11 @@ function attachCPEUI(node) {
     const accBadge = document.createElement("span");
     accBadge.className = "cpe-acc-badge";
 
-    accLeft.append(accChevron, accTitle, accBadge);
+    const accAuthor = document.createElement("span");
+    accAuthor.className = "cpe-acc-author";
+    accAuthor.textContent = "by Cj";
+
+    accLeft.append(accChevron, accTitle, accBadge, accAuthor);
 
     const accRight = document.createElement("div");
     accRight.className = "cpe-acc-right";
@@ -607,6 +611,48 @@ function attachCPEUI(node) {
         return ret;
     };
 
+    // Subtle semi-transparent "by Cj" next to the node title on LiteGraph canvas
+    // (hides DOM header fallback once canvas draws; Vue Nodes 2.0 keeps the DOM label)
+    let canvasTitleTagDrawn = false;
+    const origDrawForeground = node.onDrawForeground;
+    node.onDrawForeground = function (ctx, canvas, ...rest) {
+        const ret = origDrawForeground?.apply(this, [ctx, canvas, ...rest]);
+        if (this.flags?.collapsed || !ctx) return ret;
+        if (!canvasTitleTagDrawn) {
+            canvasTitleTagDrawn = true;
+            accAuthor.style.display = "none";
+        }
+        if (canvas?.ds?.scale && canvas.ds.scale < 0.4) return ret;
+
+        const lg = globalThis.LiteGraph;
+        const titleH = lg?.NODE_TITLE_HEIGHT ?? 30;
+        const titleTextY = (lg?.NODE_TITLE_TEXT_Y ?? 20) - titleH;
+        const titleText = String(this.getTitle ? this.getTitle() : this.title || "");
+
+        ctx.save();
+        try {
+            ctx.font = canvas?.title_text_font || "bold 14px Arial";
+            const titleW = ctx.measureText(titleText).width;
+            const startX = 30 + titleW + 9;
+
+            ctx.font = "500 10.5px system-ui, -apple-system, Segoe UI, sans-serif";
+            const tag = "by Cj";
+            const tagW = ctx.measureText(tag).width;
+            const nodeW = this.size?.[0] || 0;
+
+            if (startX + tagW + 20 <= nodeW) {
+                ctx.globalAlpha *= 0.18;
+                ctx.fillStyle = lg?.NODE_TEXT_COLOR || "#e2e8f0";
+                ctx.textAlign = "left";
+                ctx.textBaseline = "alphabetic";
+                ctx.fillText(tag, startX, titleTextY);
+            }
+        } finally {
+            ctx.restore();
+        }
+        return ret;
+    };
+
     applyAccent(loadAccentHex());
     updateHeaderBadge();
     applyAccordionState(isExpanded, false);
@@ -621,7 +667,7 @@ function attachCPEUI(node) {
 }
 
 app.registerExtension({
-    name: "CjBloodZ.CreativePromptEnhancer",
+    name: "Cj.CreativePromptEnhancer",
     nodeCreated(node) {
         if (isCPENode(node)) {
             attachCPEUI(node);

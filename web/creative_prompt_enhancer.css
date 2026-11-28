@@ -103,6 +103,16 @@
     border-color: #1b5e20;
 }
 
+.cpe-acc-author {
+    font-size: 9.5px;
+    font-weight: 500;
+    color: rgba(226, 232, 240, 0.18);
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
 .cpe-acc-right {
     display: flex;
     align-items: center;

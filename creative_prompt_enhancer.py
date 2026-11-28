@@ -1,5 +1,5 @@
 """
-Creative Prompt Enhancer for ComfyUI by CjBloodZ
+Creative Prompt Enhancer for ComfyUI by Cj
 - Dual Prompt Enhancement: Phi-4 (14B, 4-bit) with ComfyUI VRAM swap OR connected Model Text Encoder (CLIP)
 - Hardware DiT Generation Enhancement for Krea 2, Qwen 2.1 / Qwen-Image, and MOSS-Image
 - Interactive UI with ON/OFF pill switches, live WebSocket token progress, and Instant Generation

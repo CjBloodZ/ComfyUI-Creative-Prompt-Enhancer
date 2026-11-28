@@ -101,4 +101,4 @@ pip install -r requirements.txt
 Перезапустите ComfyUI и добавьте ноду **✨ Creative Prompt Enhancer** (категория `text/prompt`).
 
 ---
-**Author:** CjBloodZ
+**Author:** Cj
