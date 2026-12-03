@@ -3,7 +3,7 @@ name = "comfyui-creative-prompt-enhancer"
 description = "Creative Prompt Enhancer & DiT Generation Enhancer for ComfyUI: expand short RU/EN prompts via Phi-4 (14B, 4-bit) with smart VRAM swap or connected Model Text Encoder, plus Krea 2 / Qwen 2.1 / MOSS-Image DiT latent enhancement."
 version = "1.0.0"
 authors = [{ name = "Cj" }]
-license = { file = "LICENSE" }
+license = { file = "LICENSE.md" }
 dependencies = ["bitsandbytes", "accelerate", "transformers>=4.40.0", "huggingface_hub"]
 
 [project.urls]
